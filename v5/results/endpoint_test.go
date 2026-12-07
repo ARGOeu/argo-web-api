@@ -24,11 +24,13 @@ package resultsV5
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/ARGOeu/argo-web-api/respond"
@@ -569,6 +571,68 @@ func (suite *SuperGroupAvailabilityTestSuite) TestOptionsEndpoints() {
 	suite.Equal("GET, OPTIONS", headers.Get("Allow"), "Error in Allow header response (supported resource verbs of resource)")
 	suite.Equal("text/plain; charset=utf-8", headers.Get("Content-Type"), "Error in Content-Type header response")
 
+}
+
+func (suite *SuperGroupAvailabilityTestSuite) TestConcurrentGranularities() {
+	const workers = 60
+	const iterations = 20
+
+	const prefix = "/api/v5/results"
+	const report = "Report_A"
+	const group = "ST01"
+
+	base := prefix + "/" + report
+	span := "?start-time=2015-06-20T12:00:00Z&end-time=2015-06-23T23:00:00Z&granularity="
+
+	probes := []struct{ url, want, forbid string }{
+		{base + "/supergroups" + span + "daily", `"2015-06-22"`, ""},
+		{base + "/supergroups" + span + "monthly", `"2015-06"`, ""},
+		{base + "/supergroups" + span + "custom", "", `"2015-0`},
+		{base + "/groups" + span + "daily", `"2015-06-22"`, ""},
+		{base + "/groups" + span + "monthly", `"2015-06"`, ""},
+		{base + "/groups" + span + "custom", "", `"2015-0`},
+	}
+
+	errCh := make(chan string, workers*iterations)
+	var wg sync.WaitGroup
+
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func(w int) {
+			defer wg.Done()
+			p := probes[w%len(probes)]
+			for i := 0; i < iterations; i++ {
+				req, _ := http.NewRequest("GET", p.url, strings.NewReader(""))
+				req.Header.Set("x-api-key", suite.clientkey)
+				req.Header.Set("Accept", "application/json")
+				resp := httptest.NewRecorder()
+				suite.router.ServeHTTP(resp, req)
+				body := resp.Body.String()
+
+				switch {
+				case resp.Code != 200:
+					errCh <- fmt.Sprintf("%s: status %d", p.url, resp.Code)
+				case strings.Contains(body, "0001-01"):
+					errCh <- fmt.Sprintf("%s: zero date in response", p.url)
+				case p.want != "" && !strings.Contains(body, p.want):
+					errCh <- fmt.Sprintf("%s: expected %s", p.url, p.want)
+				case p.forbid != "" && strings.Contains(body, p.forbid):
+					errCh <- fmt.Sprintf("%s: unexpected date in custom response", p.url)
+				}
+			}
+		}(w)
+	}
+	wg.Wait()
+	close(errCh)
+
+	failures := 0
+	for e := range errCh {
+		failures++
+		if failures <= 5 {
+			suite.Fail(e)
+		}
+	}
+	suite.Zero(failures, "requests with wrong dates")
 }
 
 // TearDownTest to tear down every test

@@ -44,3 +44,18 @@ func DistinctCast(distinctRes []interface{}) ([]string, error) {
 	}
 	return results, nil
 }
+
+func FmtDate(date string) (string, error) {
+	if date == "" {
+		return "", nil
+	}
+	if len(date) == 6 {
+		t, err := time.Parse("200601", date)
+		return t.Format("2006-01"), err
+	}
+	if len(date) == 8 {
+		t, err := time.Parse("20060102", date)
+		return t.Format("2006-01-02"), err
+	}
+	return "", fmt.Errorf("unexpected date format %q", date)
+}

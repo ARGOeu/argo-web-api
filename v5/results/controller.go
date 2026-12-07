@@ -90,16 +90,10 @@ func GetGroups(r *http.Request, cfg config.Config) (int, http.Header, []byte, er
 
 	switch input.Granularity {
 	case "daily":
-		customForm[0] = "20060102"
-		customForm[1] = "2006-01-02"
 		query = DailyGroup(filter)
 	case "monthly":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = MonthlyGroup(filter)
 	case "custom":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = CustomGroup(filter)
 		custom = true
 	}
@@ -212,16 +206,10 @@ func GetSupergroups(r *http.Request, cfg config.Config) (int, http.Header, []byt
 	// Select the granularity of the search daily/monthly
 	switch input.Granularity {
 	case "daily":
-		customForm[0] = "20060102"
-		customForm[1] = "2006-01-02"
 		query = DailySuperGroup(filter)
 	case "monthly":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = MonthlySuperGroup(filter)
 	case "custom":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = CustomSuperGroup(filter)
 		custom = true
 	}
@@ -336,18 +324,12 @@ func GetEndpoints(r *http.Request, cfg config.Config) (int, http.Header, []byte,
 	var query []bson.M
 	switch input.Granularity {
 	case "daily":
-		customForm[0] = "20060102"
-		customForm[1] = "2006-01-02"
 		query = DailyEndpoint(filter)
 
 	case "monthly":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = MonthlyEndpoint(filter)
 
 	case "custom":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = CustomEndpoint(filter)
 		custom = true
 	}
@@ -459,16 +441,10 @@ func GetServiceTypes(r *http.Request, cfg config.Config) (int, http.Header, []by
 
 	switch input.Granularity {
 	case "daily":
-		customForm[0] = "20060102"
-		customForm[1] = "2006-01-02"
 		query = DailyServiceFlavor(filter)
 	case "monthly":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = MonthlyServiceFlavor(filter)
 	case "custom":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = CustomServiceFlavor(filter)
 		custom = true
 	}

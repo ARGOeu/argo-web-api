@@ -2,11 +2,13 @@ package nodes
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/ARGOeu/argo-web-api/respond"
@@ -1007,6 +1009,63 @@ func (suite *CapAvailabilityTestSuite) TearDownTest() {
 
 }
 
+func (suite *CapAvailabilityTestSuite) TestConcurrentGranularities() {
+	const workers = 60
+	const iterations = 20
+
+	base := "/api/v4/nodes/NODEB/capabilities/"
+	span := "?start_time=2015-06-20T12:00:00Z&end_time=2015-06-23T23:00:00Z&granularity="
+
+	probes := []struct{ url, want string }{
+		{base + "summary" + span + "daily", `"date": "2015-06-22"`},
+		{base + "summary" + span + "monthly", `"date": "2015-06"`},
+		{base + "availability" + span + "daily", `"date": "2015-06-22"`},
+		{base + "availability" + span + "monthly", `"date": "2015-06"`},
+		{base + "uptime" + span + "daily", `"date": "2015-06-22"`},
+		{base + "uptime" + span + "monthly", `"date": "2015-06"`},
+		{base + "summary/ST01?date=2015-06-22", `"date": "2015-06-22"`},
+	}
+
+	errCh := make(chan string, workers*iterations)
+	var wg sync.WaitGroup
+
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func(w int) {
+			defer wg.Done()
+			p := probes[w%len(probes)]
+			for i := 0; i < iterations; i++ {
+				req, _ := http.NewRequest("GET", p.url, strings.NewReader(""))
+				req.Header.Set("x-api-key", suite.clientkey)
+				req.Header.Set("Accept", "application/json")
+				resp := httptest.NewRecorder()
+				suite.router.ServeHTTP(resp, req)
+				body := resp.Body.String()
+
+				switch {
+				case resp.Code != 200:
+					errCh <- fmt.Sprintf("%s: status %d", p.url, resp.Code)
+				case strings.Contains(body, "0001-01"):
+					errCh <- fmt.Sprintf("%s: zero date in response", p.url)
+				case !strings.Contains(body, p.want):
+					errCh <- fmt.Sprintf("%s: expected %s", p.url, p.want)
+				}
+			}
+		}(w)
+	}
+	wg.Wait()
+	close(errCh)
+
+	failures := 0
+	for e := range errCh {
+		failures++
+		if failures <= 5 { // don't flood the output
+			suite.Fail(e)
+		}
+	}
+	suite.Zero(failures, "requests with wrong dates")
+}
+
 // TearDownTest to tear down every test
 func (suite *CapAvailabilityTestSuite) TearDownSuite() {
 
@@ -1014,7 +1073,7 @@ func (suite *CapAvailabilityTestSuite) TearDownSuite() {
 	suite.Require().NoError(suite.cfg.MongoClient.Database(suite.tenantDbConf.Db).Drop(context.TODO()))
 }
 
-// CapTestSuiteAR is responsible for calling the tests
-func CapTestSuiteAR(t *testing.T) {
+// TestCapARSuiteis responsible for calling the tests
+func TestCapARSuite(t *testing.T) {
 	suite.Run(t, new(CapAvailabilityTestSuite))
 }
