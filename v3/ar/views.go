@@ -27,12 +27,12 @@ import (
 	"encoding/xml"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/ARGOeu/argo-web-api/app/reports"
+	"github.com/ARGOeu/argo-web-api/utils"
 )
 
-func createGroupResult(results []GroupInterface, report reports.MongoInterface, custom bool) []*SuperGroup {
+func createGroupResult(results []GroupInterface, report reports.MongoInterface, custom bool) ([]*SuperGroup, error) {
 
 	result := []*SuperGroup{}
 
@@ -45,7 +45,7 @@ func createGroupResult(results []GroupInterface, report reports.MongoInterface, 
 	// keeping only the value of each row
 
 	for _, row := range results {
-		timestamp, _ := time.Parse(customForm[0], fmt.Sprint(row.Date))
+
 		//if new superGroup value does not match the previous superGroup value
 		//we create a new superGroup in the xml
 		if prevSuperGroup != row.SuperGroup {
@@ -69,9 +69,13 @@ func createGroupResult(results []GroupInterface, report reports.MongoInterface, 
 		}
 		//we append the new availability values
 		// if custom period is selected delete timestamps so no dates appear on a/r results
-		prepDate := timestamp.Format(customForm[1])
-		if custom {
-			prepDate = ""
+		prepDate := ""
+		if !custom {
+			var err error
+			prepDate, err = utils.FmtDate(row.Date)
+			if err != nil {
+				return nil, err
+			}
 		}
 		group.Availability = append(group.Availability,
 			Availability{
@@ -84,11 +88,11 @@ func createGroupResult(results []GroupInterface, report reports.MongoInterface, 
 			})
 	}
 
-	return result
+	return result, nil
 
 }
 
-func createSuperGroupResult(results []SuperGroupInterface, report reports.MongoInterface, custom bool) []*SuperGroup {
+func createSuperGroupResult(results []SuperGroupInterface, report reports.MongoInterface, custom bool) ([]*SuperGroup, error) {
 
 	result := []*SuperGroup{}
 
@@ -98,7 +102,6 @@ func createSuperGroupResult(results []SuperGroupInterface, report reports.MongoI
 	// we iterate through the results struct array
 	// keeping only the value of each row
 	for _, row := range results {
-		timestamp, _ := time.Parse(customForm[0], row.Date)
 
 		//if new superGroup does not match the previous superGroup value
 		//we create a new superGroup entry in the xml
@@ -114,9 +117,13 @@ func createSuperGroupResult(results []SuperGroupInterface, report reports.MongoI
 
 		//we append the new availability values
 		// if custom period is selected delete timestamps so no dates appear on a/r results
-		prepDate := timestamp.Format(customForm[1])
-		if custom {
-			prepDate = ""
+		prepDate := ""
+		if !custom {
+			var err error
+			prepDate, err = utils.FmtDate(row.Date)
+			if err != nil {
+				return nil, err
+			}
 		}
 		superGroup.Results = append(superGroup.Results,
 			Availability{
@@ -126,7 +133,7 @@ func createSuperGroupResult(results []SuperGroupInterface, report reports.MongoI
 
 	}
 
-	return result
+	return result, nil
 
 }
 
@@ -142,7 +149,6 @@ func createEndpointResult(results []EndpointInterface, id string, custom bool) (
 	// we iterate through the results struct array
 	// keeping only the value of each row
 	for _, row := range results {
-		timestamp, _ := time.Parse(customForm[0], row.Date)
 
 		//if new superGroup does not match the previous superGroup value
 		//we create a new superGroup entry in the xml
@@ -159,9 +165,13 @@ func createEndpointResult(results []EndpointInterface, id string, custom bool) (
 		}
 
 		// if custom period is selected delete timestamps so no dates appear on a/r results
-		prepDate := timestamp.Format(customForm[1])
-		if custom {
-			prepDate = ""
+		prepDate := ""
+		if !custom {
+			var err error
+			prepDate, err = utils.FmtDate(row.Date)
+			if err != nil {
+				return nil, err
+			}
 		}
 		endpoint.Results = append(endpoint.Results,
 
@@ -183,9 +193,14 @@ func createEndpointResult(results []EndpointInterface, id string, custom bool) (
 func createResultView(resultsSuperGroups []SuperGroupInterface, resultsGroups []GroupInterface, report reports.MongoInterface, custom bool) ([]byte, error) {
 	docRoot := &root{}
 
-	groupResult := createGroupResult(resultsGroups, report, custom)
-	superGroupResult := createSuperGroupResult(resultsSuperGroups, report, custom)
-
+	groupResult, err := createGroupResult(resultsGroups, report, custom)
+	if err != nil {
+		return nil, err
+	}
+	superGroupResult, err := createSuperGroupResult(resultsSuperGroups, report, custom)
+	if err != nil {
+		return nil, err
+	}
 	docRoot.Result = groupResult
 	for i := range docRoot.Result {
 		sname := docRoot.Result[i].Name

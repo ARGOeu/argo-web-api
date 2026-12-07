@@ -24,17 +24,20 @@ package ar
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/ARGOeu/argo-web-api/respond"
 	"github.com/ARGOeu/argo-web-api/utils/config"
 	"github.com/ARGOeu/argo-web-api/utils/store"
 	"github.com/gorilla/mux"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"gopkg.in/gcfg.v1"
@@ -651,6 +654,87 @@ func (suite *AvailabilityTestSuite) TestListEndpointAvailabilityMonthly() {
 	// Compare the expected and actual xml response
 	suite.Equal(expected, response.Body.String(), "Response body mismatch")
 
+}
+
+func TestCreateEndpointResultDateLayouts(t *testing.T) {
+	monthly := []EndpointInterface{{Name: "host01", Date: "201506"}}
+	daily := []EndpointInterface{{Name: "host01", Date: "20150622"}}
+
+	out, err := createEndpointResult(monthly, "id1", false)
+	assert.NoError(t, err)
+	assert.Contains(t, string(out), `"date": "2015-06"`)
+	assert.NotContains(t, string(out), "0001")
+
+	out, err = createEndpointResult(daily, "id1", false)
+	assert.NoError(t, err)
+	assert.Contains(t, string(out), `"date": "2015-06-22"`)
+	assert.NotContains(t, string(out), "0001")
+
+	// Custom granularity must never emit a date.
+	out, err = createEndpointResult(daily, "id1", true)
+	assert.NoError(t, err)
+	assert.NotContains(t, string(out), `"date"`)
+}
+
+func (suite *AvailabilityTestSuite) TestConcurrentGranularities() {
+	const workers = 60
+	const iterations = 20
+
+	span := "?start_time=2015-06-20T12:00:00Z&end_time=2015-06-23T23:00:00Z&granularity="
+
+	probes := []struct {
+		url    string
+		want   string
+		forbid string
+	}{
+		{"/api/v3/results/Report_A" + span + "daily", `"date": "2015-06-22"`, ""},
+		{"/api/v3/results/Report_A" + span + "monthly", `"date": "2015-06"`, ""},
+		{"/api/v3/results/Report_A" + span + "custom", `"availability"`, `"date"`},
+		{"/api/v3/results/Report_A/id/special-queue" + span + "daily", `"date": "2015-06-22"`, ""},
+		{"/api/v3/results/Report_A/id/special-queue" + span + "monthly", `"date": "2015-06"`, ""},
+		{"/api/v3/results/Report_A/id/special-queue" + span + "custom", `"availability"`, `"date"`},
+	}
+
+	errCh := make(chan string, workers*iterations)
+	var wg sync.WaitGroup
+
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func(w int) {
+			defer wg.Done()
+			p := probes[w%len(probes)]
+			for i := 0; i < iterations; i++ {
+				req, _ := http.NewRequest("GET", p.url, strings.NewReader(""))
+				req.Header.Set("x-api-key", suite.clientkey)
+				req.Header.Set("Accept", "application/json")
+				resp := httptest.NewRecorder()
+				suite.router.ServeHTTP(resp, req)
+				body := resp.Body.String()
+
+				switch {
+				case resp.Code != 200:
+					errCh <- fmt.Sprintf("%s: status %d", p.url, resp.Code)
+				case strings.Contains(body, "0001-01"):
+					errCh <- fmt.Sprintf("%s: zero date in response", p.url)
+				case p.want != "" && !strings.Contains(body, p.want):
+					errCh <- fmt.Sprintf("%s: expected %s", p.url, p.want)
+				case p.forbid != "" && strings.Contains(body, p.forbid):
+					errCh <- fmt.Sprintf("%s: unexpected %s", p.url, p.forbid)
+				}
+			}
+		}(w)
+	}
+	wg.Wait()
+	close(errCh)
+
+	failures := 0
+	for e := range errCh {
+		failures++
+		if failures <= 5 {
+			suite.Fail(e)
+		}
+	}
+	suite.Zero(failures, "requests with wrong dates")
 }
 
 func (suite *AvailabilityTestSuite) TestListEndpointAvailabilityCustom() {

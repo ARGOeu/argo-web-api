@@ -104,13 +104,9 @@ func GetMetrics(r *http.Request, cfg config.Config) (int, http.Header, []byte, e
 
 	switch input.Granularity {
 	case "daily":
-		customForm[0] = "20060102"
-		customForm[1] = "2006-01-02"
 		query = DailyEndpoint(filter)
 
 	case "monthly":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = MonthlyGroup(filter)
 
 	}
@@ -228,13 +224,9 @@ func GetSummary(r *http.Request, cfg config.Config) (int, http.Header, []byte, e
 
 	switch input.Granularity {
 	case "daily":
-		customForm[0] = "20060102"
-		customForm[1] = "2006-01-02"
 		query = DailyEndpoint(filter)
 
 	case "monthly":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = MonthlyGroup(filter)
 
 	}
@@ -353,13 +345,9 @@ func GetAvailability(r *http.Request, cfg config.Config) (int, http.Header, []by
 
 	switch input.Granularity {
 	case "daily":
-		customForm[0] = "20060102"
-		customForm[1] = "2006-01-02"
 		query = DailyEndpoint(filter)
 
 	case "monthly":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = MonthlyGroup(filter)
 
 	}
@@ -476,13 +464,9 @@ func GetUptime(r *http.Request, cfg config.Config) (int, http.Header, []byte, er
 
 	switch input.Granularity {
 	case "daily":
-		customForm[0] = "20060102"
-		customForm[1] = "2006-01-02"
 		query = DailyEndpoint(filter)
 
 	case "monthly":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = MonthlyGroup(filter)
 
 	}
@@ -651,13 +635,9 @@ func GetGroupResults(r *http.Request, cfg config.Config) (int, http.Header, []by
 
 	switch input.Granularity {
 	case "daily":
-		customForm[0] = "20060102"
-		customForm[1] = "2006-01-02"
 		query = DailyEndpoint(filter)
 
 	case "monthly":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = MonthlyGroup(filter)
 
 	}

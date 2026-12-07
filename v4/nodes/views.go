@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ARGOeu/argo-web-api/respond"
+	"github.com/ARGOeu/argo-web-api/utils"
 )
 
 func createErrorMessage(message string, code int, format string) ([]byte, error) {
@@ -36,7 +37,6 @@ func createSummaryView(results []GroupInterface) ([]byte, error) {
 
 	for i := 0; i < len(results); i++ {
 		row := results[i]
-		timestamp, _ := time.Parse(customForm[0], fmt.Sprint(row.Date))
 
 		if prevEndpoint != row.Name {
 			prevEndpoint = row.Name
@@ -47,7 +47,10 @@ func createSummaryView(results []GroupInterface) ([]byte, error) {
 		}
 
 		currIdx := len(docRoot.Data) - 1
-		prepDate := timestamp.Format(customForm[1])
+		prepDate, err := utils.FmtDate(row.Date)
+		if err != nil {
+			return nil, err
+		}
 
 		docRoot.Data[currIdx].Results = append(docRoot.Data[currIdx].Results,
 			Summary{
@@ -70,7 +73,6 @@ func createMetricsView(results []GroupInterface) ([]byte, error) {
 
 	for i := 0; i < len(results); i++ {
 		row := results[i]
-		timestamp, _ := time.Parse(customForm[0], fmt.Sprint(row.Date))
 
 		if prevEndpoint != row.Name {
 			prevEndpoint = row.Name
@@ -81,7 +83,10 @@ func createMetricsView(results []GroupInterface) ([]byte, error) {
 		}
 
 		currIdx := len(docRoot.Data) - 1
-		prepDate := timestamp.Format(customForm[1])
+		prepDate, err := utils.FmtDate(row.Date)
+		if err != nil {
+			return nil, err
+		}
 
 		docRoot.Data[currIdx].Results = append(docRoot.Data[currIdx].Results,
 			Metrics{
@@ -105,7 +110,6 @@ func createAvailabilityView(results []GroupInterface) ([]byte, error) {
 
 	for i := 0; i < len(results); i++ {
 		row := results[i]
-		timestamp, _ := time.Parse(customForm[0], fmt.Sprint(row.Date))
 
 		if prevEndpoint != row.Name {
 			prevEndpoint = row.Name
@@ -116,7 +120,10 @@ func createAvailabilityView(results []GroupInterface) ([]byte, error) {
 		}
 
 		currIdx := len(docRoot.Data) - 1
-		prepDate := timestamp.Format(customForm[1])
+		prepDate, err := utils.FmtDate(row.Date)
+		if err != nil {
+			return nil, err
+		}
 
 		docRoot.Data[currIdx].Results = append(docRoot.Data[currIdx].Results,
 			Availability{
@@ -138,7 +145,6 @@ func createUptimeView(results []GroupInterface) ([]byte, error) {
 
 	for i := 0; i < len(results); i++ {
 		row := results[i]
-		timestamp, _ := time.Parse(customForm[0], fmt.Sprint(row.Date))
 
 		if prevEndpoint != row.Name {
 			prevEndpoint = row.Name
@@ -149,7 +155,10 @@ func createUptimeView(results []GroupInterface) ([]byte, error) {
 		}
 
 		currIdx := len(docRoot.Data) - 1
-		prepDate := timestamp.Format(customForm[1])
+		prepDate, err := utils.FmtDate(row.Date)
+		if err != nil {
+			return nil, err
+		}
 
 		docRoot.Data[currIdx].Results = append(docRoot.Data[currIdx].Results,
 			Uptime{

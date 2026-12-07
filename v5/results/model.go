@@ -11,12 +11,6 @@ import (
 
 type list []interface{}
 
-var customForm []string
-
-func init() {
-	customForm = []string{"20060102", "2006-01-02T15:04:05Z"} //{"Format that is returned by the database" , "Format that will be used in the generated report"}
-}
-
 const zuluForm = "2006-01-02T15:04:05Z"
 const ymdForm = "20060102"
 
