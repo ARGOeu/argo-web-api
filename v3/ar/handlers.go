@@ -107,18 +107,12 @@ func ListGroupAR(r *http.Request, cfg config.Config) (int, http.Header, []byte, 
 	custom := false
 	switch input.Granularity {
 	case "daily":
-		customForm[0] = "20060102"
-		customForm[1] = "2006-01-02"
 		query = DailySuperGroup(filter)
 
 	case "monthly":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = MonthlySuperGroup(filter)
 
 	case "custom":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = CustomSuperGroup(filter)
 		custom = true
 	}
@@ -139,18 +133,12 @@ func ListGroupAR(r *http.Request, cfg config.Config) (int, http.Header, []byte, 
 	// Select the granularity of the search daily/monthly
 	switch input.Granularity {
 	case "daily":
-		customForm[0] = "20060102"
-		customForm[1] = "2006-01-02"
 		query = DailyGroup(filter)
 
 	case "monthly":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = MonthlyGroup(filter)
 
 	case "custom":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = CustomGroup(filter)
 		custom = true
 	}
@@ -252,18 +240,12 @@ func ListEndpointARByID(r *http.Request, cfg config.Config) (int, http.Header, [
 	custom := false
 	switch input.Granularity {
 	case "daily":
-		customForm[0] = "20060102"
-		customForm[1] = "2006-01-02"
 		query = DailyEndpoint(filter)
 
 	case "monthly":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = MonthlyEndpoint(filter)
 
 	case "custom":
-		customForm[0] = "200601"
-		customForm[1] = "2006-01"
 		query = CustomEndpoint(filter)
 		custom = true
 	}

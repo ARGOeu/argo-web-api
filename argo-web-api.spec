@@ -62,6 +62,8 @@ go clean
 %attr(0644,root,root) /usr/lib/systemd/system/argo-web-api.service
 
 %changelog
+* Mon Dec 7 2026 Konstantinos Kagkelidis <kaggis@gmail.com> 1.14.6-1%{dist}
+- Release of argo-web-api version 1.14.6
 * Tue Nov 3 2026 Konstantinos Kagkelidis <kaggis@gmail.com> 1.14.5-1%{dist}
 - Release of argo-web-api version 1.14.5
 * Wed Oct 21 2026 Konstantinos Kagkelidis <kaggis@gmail.com> 1.14.4-1%{dist}

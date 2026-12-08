@@ -2,6 +2,18 @@
 
 All notable changes in argo-web-api project are documented here
 
+## [v1.14.6] - (2026-12-07)
+
+## Added:
+- ARGO-6032 Add fname in local data ([#809](https://github.com/ARGOeu/argo-web-api/pull/809))
+- ARGO-6021 local data: add multiple supergroup a/r data refs ([#807](https://github.com/ARGOeu/argo-web-api/pull/807))
+
+## Changed:
+- ARGO-6052 update action for recomputations ([#813](https://github.com/ARGOeu/argo-web-api/pull/813))
+
+## Fixed:
+- ARGO-6085 Fix granularity concurrency request bug ([#821](https://github.com/ARGOeu/argo-web-api/pull/821))
+
 ## [v1.14.5] - (2026-11-03)
 
 ### Changed:

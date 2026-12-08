@@ -24,11 +24,13 @@ package results
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/ARGOeu/argo-web-api/respond"
@@ -1270,6 +1272,58 @@ func (suite *endpointAvailabilityTestSuite) TestMonthlyFlatAllEndpointsPaginated
 
 	}
 
+}
+
+func (suite *endpointAvailabilityTestSuite) TestConcurrentGranularities() {
+	const workers = 50
+	const iterations = 20
+
+	base := "/api/v2/results/Report_A/SITE/ST01/services/service_a/endpoints" +
+		"?start_time=2015-06-22T00:00:00Z&end_time=2015-06-23T23:59:59Z&granularity="
+
+	probes := []struct{ granularity, want string }{
+		{"daily", `"timestamp": "2015-06-22"`},
+		{"monthly", `"timestamp": "2015-06"`},
+	}
+
+	errCh := make(chan string, workers*iterations)
+	var wg sync.WaitGroup
+
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func(w int) {
+			defer wg.Done()
+			p := probes[w%len(probes)]
+			for i := 0; i < iterations; i++ {
+				req, _ := http.NewRequest("GET", base+p.granularity, strings.NewReader(""))
+				req.Header.Set("x-api-key", suite.clientkey)
+				req.Header.Set("Accept", "application/json")
+				resp := httptest.NewRecorder()
+				suite.router.ServeHTTP(resp, req)
+				body := resp.Body.String()
+
+				switch {
+				case resp.Code != 200:
+					errCh <- fmt.Sprintf("%s: status %d", p.granularity, resp.Code)
+				case strings.Contains(body, "0001-01"):
+					errCh <- fmt.Sprintf("%s: zero timestamp in response", p.granularity)
+				case !strings.Contains(body, p.want):
+					errCh <- fmt.Sprintf("%s: expected %s", p.granularity, p.want)
+				}
+			}
+		}(w)
+	}
+	wg.Wait()
+	close(errCh)
+
+	failures := 0
+	for e := range errCh {
+		failures++
+		if failures <= 5 { // don't flood the output
+			suite.Fail(e)
+		}
+	}
+	suite.Zero(failures, "requests with wrong timestamps")
 }
 
 func (suite *endpointAvailabilityTestSuite) TestCustomFlatAllEndpointsPaginated() {

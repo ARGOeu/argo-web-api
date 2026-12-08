@@ -3,11 +3,10 @@ package resultsV5
 import (
 	"encoding/json"
 	"encoding/xml"
-	"fmt"
 	"strings"
-	"time"
 
 	"github.com/ARGOeu/argo-web-api/app/reports"
+	"github.com/ARGOeu/argo-web-api/utils"
 )
 
 func createGroupResultView(results []EndpointGroupInterface, report reports.MongoInterface, format string, custom bool) ([]byte, error) {
@@ -23,7 +22,6 @@ func createGroupResultView(results []EndpointGroupInterface, report reports.Mong
 	// keeping only the value of each row
 
 	for _, row := range results {
-		timestamp, _ := time.Parse(customForm[0], fmt.Sprint(row.Date))
 		//if new superGroup value does not match the previous superGroup value
 		//we create a new superGroup in the xml
 		if prevSuperGroup != row.SuperGroup {
@@ -46,9 +44,13 @@ func createGroupResultView(results []EndpointGroupInterface, report reports.Mong
 			superGroup.Groups = append(superGroup.Groups, endpointGroup)
 		}
 		//we append the new availability values
-		prepDate := timestamp.Format(customForm[1])
-		if custom {
-			prepDate = ""
+		prepDate := ""
+		if !custom {
+			var err error
+			prepDate, err = utils.FmtDate(row.Date)
+			if err != nil {
+				return nil, err
+			}
 		}
 		endpointGroup.Results = append(endpointGroup.Results,
 			&Result{
@@ -75,7 +77,6 @@ func createSuperGroupView(results []SuperGroupInterface, report reports.MongoInt
 	// we iterate through the results struct array
 	// keeping only the value of each row
 	for _, row := range results {
-		timestamp, _ := time.Parse(customForm[0], row.Date)
 
 		//if new superGroup does not match the previous superGroup value
 		//we create a new superGroup entry in the xml
@@ -88,9 +89,13 @@ func createSuperGroupView(results []SuperGroupInterface, report reports.MongoInt
 			docRoot.Result = append(docRoot.Result, superGroup)
 		}
 		//we append the new availability values
-		prepDate := timestamp.Format(customForm[1])
-		if custom {
-			prepDate = ""
+		prepDate := ""
+		if !custom {
+			var err error
+			prepDate, err = utils.FmtDate(row.Date)
+			if err != nil {
+				return nil, err
+			}
 		}
 		superGroup.Results = append(superGroup.Results,
 			&ShortResult{
@@ -117,7 +122,6 @@ func createEndpointResultView(results []EndpointInterface, report reports.MongoI
 	// keeping only the value of each row
 	for _, row := range results {
 
-		timestamp, _ := time.Parse(customForm[0], fmt.Sprint(row.Date))
 		//if new superGroup value does not match the previous superGroup value
 		//we create a new superGroup in the xml
 		if prevServiceFlavorGroup != row.SuperGroup {
@@ -151,9 +155,13 @@ func createEndpointResultView(results []EndpointInterface, report reports.MongoI
 			serviceEndpointGroup.Endpoints = append(serviceEndpointGroup.Endpoints, endpoint)
 		}
 		//we append the new availability values
-		prepDate := timestamp.Format(customForm[1])
-		if custom {
-			prepDate = ""
+		prepDate := ""
+		if !custom {
+			var err error
+			prepDate, err = utils.FmtDate(row.Date)
+			if err != nil {
+				return nil, err
+			}
 		}
 		endpoint.Results = append(endpoint.Results,
 			&Result{
@@ -198,7 +206,7 @@ func createServiceFlavorResultView(results []ServiceFlavorInterface, report repo
 	// we iterate through the results struct array
 	// keeping only the value of each row
 	for _, row := range results {
-		timestamp, _ := time.Parse(customForm[0], fmt.Sprint(row.Date))
+
 		//if new superGroup value does not match the previous superGroup value
 		//we create a new superGroup in the xml
 		if prevServiceFlavorGroup != row.SuperGroup {
@@ -221,9 +229,13 @@ func createServiceFlavorResultView(results []ServiceFlavorInterface, report repo
 			serviceFlavorGroup.ServiceFlavor = append(serviceFlavorGroup.ServiceFlavor, serviceFlavor)
 		}
 		//we append the new availability values
-		prepDate := timestamp.Format(customForm[1])
-		if custom {
-			prepDate = ""
+		prepDate := ""
+		if !custom {
+			var err error
+			prepDate, err = utils.FmtDate(row.Date)
+			if err != nil {
+				return nil, err
+			}
 		}
 		serviceFlavor.Availability = append(serviceFlavor.Availability,
 			&Result{
